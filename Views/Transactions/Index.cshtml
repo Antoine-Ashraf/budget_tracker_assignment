@@ -1,0 +1,56 @@
+@model IEnumerable<budget_tracker_assignment.DataAccess.Transaction>
+
+@{
+    ViewData["Title"] = "My Transactions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h1 class="page-title">Budget Transactions</h1>
+    <a asp-action="Create" class="btn btn-primary shadow-sm">+ Log Transaction</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <table class="table custom-table mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DateSortParm"]" class="sort-link text-decoration-none text-dark fw-bold">
+                            @Html.DisplayNameFor(model => model.TransactionDate) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DescSortParm"]" class="sort-link text-decoration-none text-dark fw-bold">
+                            @Html.DisplayNameFor(model => model.Description) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["AmountSortParm"]" class="sort-link text-decoration-none text-dark fw-bold">
+                            @Html.DisplayNameFor(model => model.Amount) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        </a>
+                    </th>
+                    <th>Type</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model) {
+                    <tr>
+                        <td class="align-middle">@Html.DisplayFor(modelItem => item.TransactionDate)</td>
+                        <td class="align-middle fw-medium">@Html.DisplayFor(modelItem => item.Description)</td>
+                        <td class="align-middle fw-bold">@Html.DisplayFor(modelItem => item.Amount)</td>
+                        <td class="align-middle">@Html.DisplayFor(modelItem => item.TransactionType)</td>
+                        <td class="text-end pe-3 align-middle">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary me-2">Edit</a>
+                            
+                            <!-- Inline Delete Form with JS Confirmation -->
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this transaction?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

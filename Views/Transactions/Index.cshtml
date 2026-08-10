@@ -1,4 +1,4 @@
-@model IEnumerable<budget_tracker_assignment.ViewModels.TransactionIndexViewModel>
+@model budget_tracker_assignment.Helpers.PaginatedList<budget_tracker_assignment.ViewModels.TransactionIndexViewModel>
 
 @{
     ViewData["Title"] = "My Transactions";
@@ -11,29 +11,42 @@
     </a>
 </div>
 
-<div class="card shadow-sm border-0">
+<form asp-action="Index" method="get" class="mb-4">
+    <div class="input-group w-50">
+        <input type="text" name="searchString" value="@ViewData["CurrentFilter"]" class="form-control" placeholder="Search by description or category...">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<div class="card shadow-sm border-0 mb-3">
     <div class="card-body p-0">
         <table class="table custom-table align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>
-                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DateSortParm"]" class="sort-link">
-                            @Html.DisplayNameFor(model => model.Date) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DateSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" class="sort-link">
+                            Date <i class="bi bi-arrow-down-up small text-muted"></i>
                         </a>
                     </th>
                     <th>
-                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DescSortParm"]" class="sort-link">
-                            @Html.DisplayNameFor(model => model.Description) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["CatSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" class="sort-link">
+                            Category <i class="bi bi-arrow-down-up small text-muted"></i>
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DescSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" class="sort-link">
+                            Description <i class="bi bi-arrow-down-up small text-muted"></i>
                         </a>
                     </th>
                     <th class="text-end">
-                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DebitSortParm"]" class="sort-link">
-                            @Html.DisplayNameFor(model => model.Debit) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["DebitSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" class="sort-link">
+                            Debit <i class="bi bi-arrow-down-up small text-muted"></i>
                         </a>
                     </th>
                     <th class="text-end">
-                        <a asp-action="Index" asp-route-sortOrder="@ViewData["CreditSortParm"]" class="sort-link">
-                            @Html.DisplayNameFor(model => model.Credit) <i class="bi bi-arrow-down-up small text-muted"></i>
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["CreditSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" class="sort-link">
+                            Credit <i class="bi bi-arrow-down-up small text-muted"></i>
                         </a>
                     </th>
                     <th class="text-end pe-4">Actions</th>
@@ -44,6 +57,7 @@
                 {
                     <tr>
                         <td>@item.Date.ToString("yyyy-MM-dd")</td>
+                        <td>@item.CategoryName</td>
                         <td class="fw-medium">@item.Description</td>
                         <td class="text-end amount-debit">
                             @(item.Debit.HasValue ? item.Debit.Value.ToString("C") : "")
@@ -64,3 +78,22 @@
         </table>
     </div>
 </div>
+
+@{
+    var prevDisabled = !Model.HasPreviousPage ? "disabled" : "";
+    var nextDisabled = !Model.HasNextPage ? "disabled" : "";
+}
+<a asp-action="Index"
+   asp-route-sortOrder="@ViewData["CurrentSort"]"
+   asp-route-pageNumber="@(Model.PageIndex - 1)"
+   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+   class="btn btn-outline-secondary @prevDisabled">
+    Previous
+</a>
+<a asp-action="Index"
+   asp-route-sortOrder="@ViewData["CurrentSort"]"
+   asp-route-pageNumber="@(Model.PageIndex + 1)"
+   asp-route-currentFilter="@ViewData["CurrentFilter"]"
+   class="btn btn-outline-secondary @nextDisabled">
+    Next
+</a>

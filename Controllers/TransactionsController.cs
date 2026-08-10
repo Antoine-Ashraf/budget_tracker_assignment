@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using budget_tracker_assignment.Helpers;
 
 namespace budget_tracker_assignment.Controllers
 {
@@ -24,46 +25,65 @@ namespace budget_tracker_assignment.Controllers
         }
 
         // GET: Transactions
-        public async Task<IActionResult> Index(string sortOrder)
-        {
-            // Each header link toggles between ascending and descending.
-            ViewData["CurrentSort"] = sortOrder;
-            ViewData["DateSortParm"] = sortOrder == "date_asc" ? "date_desc" : "date_asc";
-            ViewData["DescSortParm"] = sortOrder == "desc_asc" ? "desc_desc" : "desc_asc";
-            ViewData["DebitSortParm"] = sortOrder == "debit_asc" ? "debit_desc" : "debit_asc";
-            ViewData["CreditSortParm"] = sortOrder == "credit_asc" ? "credit_desc" : "credit_asc";
+        // GET: Transactions
+public async Task<IActionResult> Index(string sortOrder, string currentFilter, string searchString, int? pageNumber)
+{
+    ViewData["CurrentSort"] = sortOrder;
+    ViewData["DateSortParm"] = string.IsNullOrEmpty(sortOrder) ? "date_desc" : "";
+    ViewData["DescSortParm"] = sortOrder == "desc_asc" ? "desc_desc" : "desc_asc";
+    ViewData["DebitSortParm"] = sortOrder == "debit_asc" ? "debit_desc" : "debit_asc";
+    ViewData["CreditSortParm"] = sortOrder == "credit_asc" ? "credit_desc" : "credit_asc";
+    ViewData["CatSortParm"] = sortOrder == "cat_asc" ? "cat_desc" : "cat_asc";
 
-            var transactions = await _context.Transactions
-                .AsNoTracking()
-                .ToListAsync();
+    if (searchString != null)
+    {
+        pageNumber = 1;
+    }
+    else
+    {
+        searchString = currentFilter;
+    }
+    ViewData["CurrentFilter"] = searchString;
 
-            // Split Amount into Debit (Expense) / Credit (Income). Either may be null.
-            var rows = transactions.Select(t => new TransactionIndexViewModel
-            {
-                Id = t.Id,
-                Date = t.TransactionDate,
-                Description = t.Description,
-                Debit = t.TransactionType == "Expense" ? t.Amount : (double?)null,
-                Credit = t.TransactionType == "Income" ? t.Amount : (double?)null
-            });
+    var query = _context.Transactions
+        .Include(t => t.Category)
+        .AsNoTracking()
+        .AsQueryable();
 
-            // Debit and Credit sort independently, and null values always come
-            // last: "r.Xxx == null" orders non-null (false) before null (true).
-            rows = sortOrder switch
-            {
-                "date_asc" => rows.OrderBy(r => r.Date),
-                "date_desc" => rows.OrderByDescending(r => r.Date),
-                "desc_asc" => rows.OrderBy(r => r.Description),
-                "desc_desc" => rows.OrderByDescending(r => r.Description),
-                "debit_asc" => rows.OrderBy(r => r.Debit == null).ThenBy(r => r.Debit),
-                "debit_desc" => rows.OrderBy(r => r.Debit == null).ThenByDescending(r => r.Debit),
-                "credit_asc" => rows.OrderBy(r => r.Credit == null).ThenBy(r => r.Credit),
-                "credit_desc" => rows.OrderBy(r => r.Credit == null).ThenByDescending(r => r.Credit),
-                _ => rows.OrderByDescending(r => r.Date)
-            };
+    if (!string.IsNullOrEmpty(searchString))
+    {
+        query = query.Where(t => 
+            (t.Description != null && t.Description.Contains(searchString)) || 
+            (t.Category != null && t.Category.Name.Contains(searchString)));
+    }
 
-            return View(rows.ToList());
-        }
+    var rows = query.Select(t => new TransactionIndexViewModel
+    {
+        Id = t.Id,
+        Date = t.TransactionDate,
+        Description = t.Description,
+        CategoryName = t.Category.Name,
+        Debit = t.TransactionType == "Expense" ? t.Amount : (double?)null,
+        Credit = t.TransactionType == "Income" ? t.Amount : (double?)null
+    });
+
+    rows = sortOrder switch
+    {
+        "date_asc" => rows.OrderBy(r => r.Date),
+        "desc_asc" => rows.OrderBy(r => r.Description),
+        "desc_desc" => rows.OrderByDescending(r => r.Description),
+        "cat_asc" => rows.OrderBy(r => r.CategoryName),
+        "cat_desc" => rows.OrderByDescending(r => r.CategoryName),
+        "debit_asc" => rows.OrderBy(r => r.Debit == null).ThenBy(r => r.Debit),
+        "debit_desc" => rows.OrderBy(r => r.Debit == null).ThenByDescending(r => r.Debit),
+        "credit_asc" => rows.OrderBy(r => r.Credit == null).ThenBy(r => r.Credit),
+        "credit_desc" => rows.OrderBy(r => r.Credit == null).ThenByDescending(r => r.Credit),
+        _ => rows.OrderByDescending(r => r.Date)
+    };
+
+    int pageSize = 20;
+    return View(await PaginatedList<TransactionIndexViewModel>.CreateAsync(rows, pageNumber ?? 1, pageSize));
+}
 
         // GET: Transactions/Create
         public IActionResult Create()

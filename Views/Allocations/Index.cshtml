@@ -1,0 +1,64 @@
+@model IEnumerable<budget_tracker_assignment.DataAccess.Allocation>
+
+@{
+    ViewData["Title"] = "Allocations";
+    DateOnly targetMonth = ViewBag.TargetMonth;
+    DateOnly currentMonth = ViewBag.CurrentMonth;
+    bool isCurrentMonth = targetMonth == currentMonth;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+    <h1 class="page-title mb-0">Allocations</h1>
+    @if (isCurrentMonth)
+    {
+        <a asp-action="Create" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> New Allocation
+        </a>
+    }
+</div>
+
+<form asp-action="Index" method="get" id="monthForm" class="mb-4">
+    <div class="d-flex align-items-center gap-2">
+        <label class="fw-bold">View Month:</label>
+        <select name="month" asp-items="ViewBag.AvailableMonths" class="form-select w-auto" onchange="document.getElementById('monthForm').submit();"></select>
+    </div>
+</form>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <table class="table custom-table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Category</th>
+                    <th class="text-end">Amount Allocated</th>
+                    @if (isCurrentMonth)
+                    {
+                        <th class="text-end pe-4">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if(!Model.Any())
+                {
+                    <tr><td colspan="3" class="text-center p-4">No allocations found for this month.</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-medium">@item.Category.Name</td>
+                        <td class="text-end">@item.AllocationAmount.ToString("C")</td>
+                        @if (isCurrentMonth)
+                        {
+                            <td class="text-end pe-3">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary me-2">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this allocation?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
